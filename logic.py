@@ -1,0 +1,37 @@
+from PIL import Image, ImageOps
+import numpy as np
+import tf_keras
+
+
+def get_class(model_path, labels_path, image_path):
+    np.set_printoptions(suppress=True)
+
+    model = tf_keras.models.load_model(model_path, compile=False)
+
+    with open(labels_path, "r", encoding="utf-8") as f:
+        class_names = f.readlines()
+
+    data = np.ndarray(shape=(1, 224, 224, 3), dtype=np.float32)
+    image = Image.open(image_path).convert("RGB")
+
+    size = (224, 224)
+    image = ImageOps.fit(image, size, Image.Resampling.LANCZOS)
+
+    image_array = np.asarray(image)
+    normalized_image_array = (image_array.astype(np.float32) / 127.5) - 1
+    data[0] = normalized_image_array
+
+    prediction = model.predict(data, verbose=0)
+    index = np.argmax(prediction)
+    class_name = class_names[index].strip()
+    confidence_score = float(prediction[0][index])
+
+    return class_name[2:], confidence_score
+
+if __name__ == "__main__":
+    model_path = "keras_model.h5"
+    labels_path = "labels.txt"
+    image_path = "sinica-4.jpg"
+
+    class_name, confidence_score = get_class(model_path, labels_path, image_path)
+    print(f"Class: {class_name}, Confidence Score: {confidence_score:.2f}")
